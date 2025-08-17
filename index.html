@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Tic‑Tac‑Toe — Mobile First</title>
+  <style>
+    :root{
+      --bg1:#0f2027; --bg2:#203a43; --bg3:#2c5364;
+      --panel: #121826;
+      --muted: #8091a7;
+      --text: #e6edf5;
+      --accent: #6ee7b7;
+      --x: #60a5fa;
+      --o: #f472b6;
+      --danger: #f87171;
+      --ring: 0 0 0 3px color-mix(in oklch, var(--accent) 40%, transparent);
+    }
+    body.light{
+      --bg1:#f3f4f6; --bg2:#e5e7eb; --bg3:#d1d5db;
+      --panel:#ffffff; --text:#111827; --muted:#6b7280;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%; width:100%; margin:0;}
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      display:flex; justify-content:center; align-items:flex-start;
+      -webkit-tap-highlight-color: transparent;
+      padding-top:60px;
+    }
+
+    .navbar{
+      position:fixed; top:0; left:0; right:0;
+      background:var(--panel);
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 20px; z-index:100;
+      box-shadow:0 2px 6px rgba(0,0,0,.2);
+    }
+    .navbar .brand{ font-weight:900; color:var(--text); font-size:18px; }
+    .nav-links{ display:flex; gap:16px; }
+    .nav-links a{ color:var(--text); text-decoration:none; font-weight:600; cursor:pointer; }
+
+    .app{
+      width:100%; max-width:560px;
+      padding: clamp(16px, 3vw, 28px);
+      background: rgba(18,24,38,0.9);
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+
+    header, .foot{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+    .logo{ font-size:20px; font-weight:900; color:white; }
+    .btn{padding:10px 14px; border:none; border-radius:12px; font-weight:600; cursor:pointer;}
+    .btn.primary{ background:var(--accent); color:#000; }
+    .btn:focus-visible{ outline:none; box-shadow: var(--ring); }
+
+    .board{ display:grid; grid-template-columns: repeat(3,1fr); gap:12px; width:100%; aspect-ratio:1/1; }
+    .cell{ display:flex; justify-content:center; align-items:center; background:#1c2538; border-radius:20px; font-size:clamp(42px,14vw,86px); font-weight:900; cursor:pointer; color:var(--text); }
+    .cell[data-v]{ color:var(--text); }
+    .cell.win{ box-shadow:inset 0 0 10px var(--accent); }
+
+    .badge{ padding:6px 10px; border-radius:10px; font-weight:800; background:rgba(255,255,255,.1); }
+
+    /* Popup */
+    .popup-overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.7); display:flex; justify-content:center; align-items:center; z-index:200; opacity:0; pointer-events:none; transition:opacity .3s ease; }
+    .popup-overlay.show{ opacity:1; pointer-events:auto; }
+    .popup{ background:#fff; color:#000; padding:30px; border-radius:20px; text-align:center; max-width:90%; transform:scale(0.8); opacity:0; transition: transform .3s ease, opacity .3s ease; }
+    .popup-overlay.show .popup{ transform:scale(1); opacity:1; }
+    .popup h2{ margin:0 0 20px; }
+    .popup button{ padding:10px 20px; border:none; border-radius:12px; background:var(--accent); font-weight:700; cursor:pointer; transform:translateY(30px); opacity:0; transition:transform .4s ease, opacity .4s ease; }
+    .popup-overlay.show .popup button{ transform:translateY(0); opacity:1; }
+
+    .popup label{ display:block; margin:12px 0 6px; font-weight:600; color:#333; }
+    .popup input{ padding:8px; border:1px solid #ccc; border-radius:8px; width:100%; text-align:center; }
+    .popup .toggle{ display:flex; align-items:center; justify-content:space-between; margin:10px 0; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="brand">Tic‑Tac‑Toe</div>
+    <div class="nav-links">     
+      <a id="navSettings">Settings</a>
+      <a id="navAbout">About</a>
+    </div>
+  </nav>
+
+  <main class="app" id="homeScreen">
+    <header>
+      <button class="btn primary" id="reset">Restart</button>
+    </header>
+    <div class="board" id="board"></div>
+
+    <footer class="foot">
+      <span class="badge" id="scoreP1">P1: 0</span>
+      <span class="badge" id="scoreP2">P2: 0</span>
+      <span class="badge" id="scoreT">Draw: 0</span>
+    </footer>
+  </main>
+
+  <!-- Result Popup -->
+  <div class="popup-overlay" id="popupResult">
+    <div class="popup">
+      <h2 id="popupMsg"></h2>
+      <button id="popupRestart">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Settings Popup -->
+  <div class="popup-overlay" id="popupSettings">
+    <div class="popup">
+      <h2>Settings</h2>
+      <label>Player 1 Symbol</label>
+      <input type="text" id="symP1" maxlength="2" value="X">
+      <label>Player 2 Symbol</label>
+      <input type="text" id="symP2" maxlength="2" value="O">
+      <div class="toggle">
+        <span>Light Theme</span>
+        <input type="checkbox" id="themeToggle">
+      </div>
+      <div class="toggle">
+        <span>Sound Effects</span>
+        <input type="checkbox" id="soundToggle" checked>
+      </div>
+      <button id="closeSettings">Close</button>
+    </div>
+  </div>
+
+  <!-- About Popup -->
+  <div class="popup-overlay" id="popupAbout">
+    <div class="popup">
+      <h2>About</h2>
+      <p>🎮 Tic‑Tac‑Toe 
+Challenge your mind with fast, fun, and addictive gameplay! Customize your symbols, switch between Light & Dark themes, and enjoy lively sound effects.
+        <br><br>📬 Contact: @gttdrbyrm
+        <br><br>© 2025 Yeroman Diriba. All rights reserved.</p>
+      <button id="closeAbout">Close</button>
+    </div>
+  </div>
+
+  <audio id="soundMove" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+  <audio id="soundWin" src="https://actions.google.com/sounds/v1/cartoon/concussive_drum_hit.ogg"></audio>
+
+  <script>
+    const boardEl=document.getElementById('board');
+    const resetBtn=document.getElementById('reset');
+    const popupResult=document.getElementById('popupResult');
+    const popupMsg=document.getElementById('popupMsg');
+    const popupRestart=document.getElementById('popupRestart');
+    const scoreP1=document.getElementById('scoreP1');
+    const scoreP2=document.getElementById('scoreP2');
+    const scoreT=document.getElementById('scoreT');
+
+    const navSettings=document.getElementById('navSettings');
+    const popupSettings=document.getElementById('popupSettings');
+    const closeSettings=document.getElementById('closeSettings');
+    const symP1=document.getElementById('symP1');
+    const symP2=document.getElementById('symP2');
+    const themeToggle=document.getElementById('themeToggle');
+    const soundToggle=document.getElementById('soundToggle');
+
+    const navAbout = document.getElementById('navAbout');
+    const popupAbout = document.getElementById('popupAbout');
+    const closeAbout = document.getElementById('closeAbout');
+
+    const soundMove=document.getElementById('soundMove');
+    const soundWin=document.getElementById('soundWin');
+
+    let state=Array(9).fill(null);
+    let current='P1';
+    let symbols={P1:'X',P2:'O'};
+    let scores={P1:0,P2:0,T:0};
+    let sounds=true;
+
+    const WIN_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const cells=[];
+
+    for(let i=0;i<9;i++){
+      const btn=document.createElement('div');
+      btn.className='cell';
+      btn.addEventListener('click',()=>onMove(i));
+      boardEl.appendChild(btn);
+      cells.push(btn);
+    }
+
+    function onMove(i){
+      if(state[i]||winner())return;
+      state[i]=current;
+      if(sounds) soundMove.play();
+      render();
+      const w=outcome();
+      if(w){
+        if(w.winner){ scores[w.winner]++; showResult(`${symbols[w.winner]} Wins!`); if(sounds) soundWin.play(); }
+        else { scores.T++; showResult(`It's a Draw!`); }
+        return;
+      }
+      current=current==='P1'?'P2':'P1';
+    }
+
+    function winner(){
+      for(const line of WIN_LINES){
+        const [a,b,c]=line;
+        if(state[a]&&state[a]===state[b]&&state[a]===state[c])return{player:state[a],line};
+      }
+      return null;
+    }
+
+    function outcome(){
+      const w=winner();
+      if(w)return{winner:w.player,line:w.line};
+      if(state.every(Boolean))return{winner:null};
+      return null;
+    }
+
+    function render(){
+      cells.forEach((c,i)=>{
+        const player=state[i];
+        c.textContent=player?symbols[player]:'';
+        c.dataset.v=player?symbols[player]:'';
+        c.classList.remove('win');
+        c.style.background = document.body.classList.contains('light') ? '#e5e7eb' : '#1c2538';
+        c.style.color = document.body.classList.contains('light') ? '#111827' : 'var(--text)';
+      });
+      const w=winner();
+      if(w)w.line.forEach(i=>cells[i].classList.add('win'));
+      scoreP1.textContent=`P1: ${scores.P1}`;
+      scoreP2.textContent=`P2: ${scores.P2}`;
+      scoreT.textContent=`Draw: ${scores.T}`;
+    }
+
+    function reset(){ state=Array(9).fill(null); current='P1'; render(); hideResult(); }
+
+    function showResult(msg){ popupMsg.textContent=msg; popupResult.classList.add('show'); }
+    function hideResult(){ popupResult.classList.remove('show'); }
+
+    resetBtn.addEventListener('click',reset);
+    popupRestart.addEventListener('click',reset);
+
+    navSettings.addEventListener('click',()=>popupSettings.classList.add('show'));
+    closeSettings.addEventListener('click',()=>{
+      const s1=symP1.value.trim()||'X';
+      const s2=symP2.value.trim()||'O';
+      if(s1===s2){ alert('Symbols must be unique!'); return; }
+      symbols={P1:s1,P2:s2};
+      document.body.classList.toggle('light',themeToggle.checked);
+      sounds=soundToggle.checked;
+      popupSettings.classList.remove('show');
+      render();
+    });
+
+    // About popup
+    navAbout.addEventListener('click',()=>popupAbout.classList.add('show'));
+    closeAbout.addEventListener('click',()=>popupAbout.classList.remove('show'));
+
+    render();
+  </script>
+</body>
+</html>
